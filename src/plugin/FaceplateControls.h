@@ -21,7 +21,17 @@ public:
     bool hitTest(int x, int y) override
     {
         const juce::Point<float> point(static_cast<float>(x), static_cast<float>(y));
-        return knobBounds().contains(point) || valueBounds().contains(point);
+        return isEnabled() && (knobBounds().contains(point) || valueBounds().contains(point));
+    }
+
+    void mouseDown(const juce::MouseEvent& event) override
+    {
+        if (!event.mods.isPopupMenu()) juce::Slider::mouseDown(event);
+    }
+
+    void mouseDoubleClick(const juce::MouseEvent& event) override
+    {
+        if (!event.mods.isPopupMenu()) juce::Slider::mouseDoubleClick(event);
     }
 
     const FaceplateLayout::Control& geometry;

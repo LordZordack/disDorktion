@@ -19,10 +19,11 @@ constexpr int maximumWidth = 1300, maximumHeight = 1185;
 class PluginEditor::ControlRow final : public juce::Component
 {
 public:
-    ControlRow(juce::AudioProcessorValueTreeState& state, const FaceplateLayout::Control& geometry,
-               const juce::String& caption)
-        : slider(geometry)
+    ControlRow(PluginProcessor& owner, const FaceplateLayout::Control& geometry,
+               const juce::String& caption, PresetDialogs& dialogs)
+        : processor(owner), presetDialogs(dialogs), slider(geometry)
     {
+        auto& state = owner.parameterState();
         const auto* id = geometry.parameter;
         auto* parameter = state.getParameter(id);
         jassert(parameter != nullptr);
@@ -112,6 +113,28 @@ public:
             slider.setTooltip("Drive tanh and folding from 1x to 4x, with gentle fixed compensation. Dry and crusher levels stay unchanged; use Waveshaper Trim for manual level matching.");
         slider.updateText();
         setBounds(slider.getBounds());
+        slider.addMouseListener(this, true);
+        refreshLock();
+    }
+
+    void prepareReadout()
+    {
+        for (auto* child : slider.getChildren())
+            if (auto* label = dynamic_cast<juce::Label*>(child))
+                label->onEditorShow = [label]
+                {
+                    if (auto* editor = label->getCurrentTextEditor())
+                        editor->setPopupMenuEnabled(false);
+                };
+    }
+
+    void refreshLock()
+    {
+        const bool locked = processor.isParameterLocked(slider.geometry.parameter);
+        if (locked) slider.hideTextBox(true);
+        slider.setEnabled(!locked);
+        slider.setAccessible(!locked);
+        repaint();
     }
 
     void resized() override
@@ -120,6 +143,44 @@ public:
     }
 
 private:
+    bool hitTest(int x, int y) override
+    {
+        const auto point = juce::Point<int>(x, y).toFloat();
+        return slider.knobBounds().contains(point) || slider.valueBounds().contains(point);
+    }
+
+    void mouseEnter(const juce::MouseEvent&) override { repaint(); }
+    void mouseExit(const juce::MouseEvent&) override { repaint(); }
+
+    void mouseDown(const juce::MouseEvent& event) override
+    {
+        if (!event.mods.isPopupMenu()) return;
+        slider.hideTextBox(true);
+        juce::PopupMenu menu;
+        menu.addItem(1, slider.isEnabled() ? "Lock parameter" : "Unlock parameter");
+        const juce::Component::SafePointer<ControlRow> safe(this);
+        presetDialogs.showMenu(std::move(menu), *this, [safe](int result)
+        {
+            if (!safe || result != 1) return;
+            safe->processor.setParameterLocked(safe->slider.geometry.parameter, safe->slider.isEnabled());
+            safe->refreshLock();
+        });
+    }
+
+    void paintOverChildren(juce::Graphics& g) override
+    {
+        const auto pointer = getMouseXYRelative();
+        if (slider.isEnabled() || !isMouseOver(true) || !hitTest(pointer.x, pointer.y)) return;
+        const auto knob = slider.knobBounds();
+        const auto x = knob.getRight() - 19.0f;
+        const auto y = knob.getY() + 8.0f;
+        g.setColour(faceplate::phosphor);
+        g.drawRoundedRectangle(x + 2.0f, y, 6.0f, 8.0f, 3.0f, 1.25f);
+        g.fillRoundedRectangle(x, y + 5.0f, 10.0f, 7.0f, 1.5f);
+    }
+
+    PluginProcessor& processor;
+    PresetDialogs& presetDialogs;
     faceplate::RotarySlider slider;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> sliderAttachment;
 };
@@ -305,6 +366,57 @@ private:
 
 namespace
 {
+class DiceButton final : public juce::Button
+{
+public:
+    DiceButton() : juce::Button("Randomize preset") {}
+
+private:
+    void paintButton(juce::Graphics& g, bool highlighted, bool pressed) override
+    {
+        if (!highlighted && !pressed && !hasKeyboardFocus(false)) return;
+        g.setColour(faceplate::phosphor.withAlpha(pressed ? 1.0f : 0.65f));
+        g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), 4.0f, 1.25f);
+    }
+};
+
+class RandomizationAmountRow final : public juce::PopupMenu::CustomComponent
+{
+public:
+    RandomizationAmountRow(float amount, std::function<void(float)> onChange)
+        : CustomComponent(false)
+    {
+        slider.setComponentID("randomizationAmount");
+        slider.setTitle("Randomization amount");
+        slider.setSliderStyle(juce::Slider::LinearHorizontal);
+        slider.setWantsKeyboardFocus(true);
+        slider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 52, 22);
+        slider.setRange(0, 100, 1);
+        slider.setTextValueSuffix("%");
+        slider.setValue(amount * 100.0f, juce::dontSendNotification);
+        slider.onValueChange = [this, onChange = std::move(onChange)]
+        {
+            onChange(static_cast<float>(slider.getValue()) / 100.0f);
+        };
+        label.setText("Randomization amount", juce::dontSendNotification);
+        label.setAccessible(false);
+        addAndMakeVisible(label);
+        addAndMakeVisible(slider);
+    }
+
+private:
+    void getIdealSize(int& width, int& height) override { width = 238; height = 54; }
+    void resized() override
+    {
+        auto area = getLocalBounds().reduced(8, 3);
+        label.setBounds(area.removeFromTop(20));
+        slider.setBounds(area);
+    }
+
+    juce::Label label;
+    juce::Slider slider;
+};
+
 class NativePresetDialogs final : public PresetDialogs
 {
 public:
@@ -335,6 +447,7 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
 };
 constexpr int savePresetAction = 1, saveAsAction = 2, loadAction = 3, deleteAction = 4, resetAction = 5;
+constexpr int randomizationAmountItem = 6, lockAllAction = 7, unlockAllAction = 8;
 constexpr int factoryAction = 100, userAction = 1000;
 }
 
@@ -377,6 +490,17 @@ PluginEditor::PluginEditor(PluginProcessor& owner, std::shared_ptr<PresetDialogs
     presets.onClick = [this] { showPresetMenu(); };
     content.addAndMakeVisible(presets);
 
+    dice = std::make_unique<DiceButton>();
+    dice->setComponentID("randomizePreset");
+    dice->setTitle("Randomize preset");
+    dice->setBounds(layout.die.bounds.getSmallestIntegerContainer());
+    dice->onClick = [this]
+    {
+        processor.randomizePreset(juce::Random::getSystemRandom());
+        refreshPresetAndMode();
+    };
+    content.addAndMakeVisible(*dice);
+
     inputWaveform = std::make_unique<WaveformDisplay>(processor.getInputWaveformHistory(), "Raw input", layout.inputScope);
     outputWaveform = std::make_unique<WaveformDisplay>(processor.getOutputWaveformHistory(), "Final output", layout.outputScope);
     inputWaveform->setComponentID("inputWaveform");
@@ -407,8 +531,9 @@ PluginEditor::~PluginEditor()
 
 void PluginEditor::addControl(const FaceplateLayout::Control& geometry, const juce::String& caption)
 {
-    auto row = std::make_unique<ControlRow>(processor.parameterState(), geometry, caption);
+    auto row = std::make_unique<ControlRow>(processor, geometry, caption, *presetDialogs);
     content.addAndMakeVisible(*row);
+    row->prepareReadout();
     controls.push_back(std::move(row));
 }
 
@@ -515,6 +640,14 @@ void PluginEditor::showPresetMenu()
     menu.addSubMenu("Factory presets", factory);
     menu.addSubMenu("User presets", users);
     const juce::Component::SafePointer<PluginEditor> safe(this);
+    menu.addSeparator();
+    menu.addCustomItem(randomizationAmountItem,
+        std::make_unique<RandomizationAmountRow>(processor.getRandomizationAmount(), [safe](float amount)
+        {
+            if (safe) safe->processor.setRandomizationAmount(amount);
+        }), nullptr, "Randomization amount");
+    menu.addItem(lockAllAction, "Lock all parameters");
+    menu.addItem(unlockAllAction, "Unlock all parameters");
     presetDialogPending = true;
     presetDialogs->showMenu(std::move(menu), presets, [safe, generation, files](int action)
     {
@@ -522,7 +655,12 @@ void PluginEditor::showPresetMenu()
         safe->presetDialogPending = false;
         auto& owner = *safe;
         if (action == 0 || owner.processor.getPresetInfo().generation != generation) return;
-        if (action >= userAction && action < userAction + files.size())
+        if (action == lockAllAction || action == unlockAllAction)
+        {
+            owner.processor.setAllParametersLocked(action == lockAllAction);
+            for (const auto& row : owner.controls) row->refreshLock();
+        }
+        else if (action >= userAction && action < userAction + files.size())
             owner.reportPresetResult(owner.processor.loadUserPreset(files[action - userAction], generation));
         else if (action >= factoryAction && action < factoryAction + static_cast<int>(factoryPresets.size()))
         {

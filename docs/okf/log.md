@@ -192,3 +192,5 @@ timestamp: "2026-10-03T00:00:00Z"
 - 2026-11-24T16:24:56Z: Documented the v009 faceplate and issue 50 Windows adapter and package checks.
 
 - 2026-11-24T16:58:56Z: Moved overload reset into each v009 meter readout.
+
+- 2026-11-28T22:44:50Z: Document issue 44 preset randomization and parameter locks

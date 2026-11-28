@@ -48,6 +48,78 @@ void restoreState(PluginProcessor& plugin, const juce::XmlElement& xml)
     plugin.setStateInformation(bytes.getData(), static_cast<int>(bytes.getSize()));
 }
 
+TEST_CASE("Preset randomization stays within its strength and preserves locked values", "[adapter][presets][issue44]")
+{
+    PluginProcessor plugin;
+    juce::Random random(44);
+    auto& input = parameter(plugin, "inputGainDb");
+    auto& output = parameter(plugin, "outputGainDb");
+    auto& depth = parameter(plugin, "bitDepth");
+    const auto inputBefore = input.getValue();
+    const auto outputBefore = output.getValue();
+    const auto depthBefore = depth.getValue();
+    plugin.setRandomizationAmount(0.0f);
+    plugin.randomizePreset(random);
+    REQUIRE(output.getValue() == outputBefore);
+    plugin.setParameterLocked("inputGainDb", true);
+    plugin.setRandomizationAmount(0.05f);
+    plugin.randomizePreset(random);
+    REQUIRE(input.getValue() == inputBefore);
+    REQUIRE(std::abs(output.getValue() - outputBefore) <= 0.050001f);
+    REQUIRE(depth.getValue() == depthBefore);
+    plugin.setRandomizationAmount(1.0f);
+    bool rolledDifferentDepth = false;
+    for (int roll = 0; roll < 20; ++roll)
+    {
+        plugin.randomizePreset(random);
+        const auto index = depth.convertFrom0to1(depth.getValue());
+        REQUIRE(index == std::floor(index));
+        REQUIRE(index >= 0.0f);
+        REQUIRE(index < static_cast<float>(disdorktion::bitCrusherDepths.size()));
+        rolledDifferentDepth |= depth.getValue() != depthBefore;
+    }
+    REQUIRE(rolledDifferentDepth);
+    REQUIRE(input.getValue() == inputBefore);
+    REQUIRE(plugin.getPresetInfo().factoryIndex == 0);
+    REQUIRE(plugin.getPresetInfo().modified);
+    plugin.setAllParametersLocked(true);
+    const auto lockedState = savedState(plugin);
+    plugin.randomizePreset(random);
+    REQUIRE(savedState(plugin)->isEquivalentTo(lockedState.get(), false));
+}
+
+TEST_CASE("Plugin preset operations honor locks while a host restore remains authoritative", "[adapter][presets][issue44]")
+{
+    PluginProcessor plugin;
+    setControl(plugin, "inputGainDb", 7.0f);
+    auto& input = parameter(plugin, "inputGainDb");
+    const auto locked = input.getValue();
+    plugin.setParameterLocked("inputGainDb", true);
+    REQUIRE(plugin.loadFactoryPreset(3));
+    REQUIRE(input.getValue() == locked);
+    REQUIRE(plugin.getPresetInfo().factoryIndex == 3);
+    REQUIRE(plugin.getPresetInfo().modified);
+    REQUIRE(plugin.resetToDefaults().wasOk());
+    REQUIRE(input.getValue() == locked);
+    const juce::TemporaryFile cleanup(juce::String(".disdorktionpreset"));
+    const auto file = cleanup.getFile();
+    PluginProcessor userPreset;
+    REQUIRE(userPreset.loadFactoryPreset(2));
+    REQUIRE(userPreset.savePresetAs(file).wasOk());
+    REQUIRE(plugin.loadUserPreset(file).wasOk());
+    REQUIRE(input.getValue() == locked);
+    REQUIRE(plugin.getPresetInfo().type == disdorktion::PresetType::user);
+    REQUIRE(plugin.getPresetInfo().modified);
+    setControl(plugin, "inputGainDb", 11.0f);
+    REQUIRE(input.getValue() != locked);
+    PluginProcessor restored;
+    restoreState(plugin, *savedState(restored));
+    REQUIRE(input.getValue() == parameter(restored, "inputGainDb").getValue());
+    REQUIRE(plugin.isParameterLocked("inputGainDb"));
+    plugin.setAllParametersLocked(false);
+    REQUIRE_FALSE(plugin.isParameterLocked("inputGainDb"));
+}
+
 void fillSignal(juce::AudioBuffer<float>& audio, int offset = 0)
 {
     for (int channel = 0; channel < audio.getNumChannels(); ++channel)

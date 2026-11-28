@@ -31,6 +31,9 @@ an asterisk.
 The current 27-control prototype uses state version 5 and intentionally replaces
 old prototype state/automation compatibility. One preset button opens save, load,
 delete and reset actions plus adjacent Factory presets and User presets submenus.
+Click the dice beside the preset display to randomize unlocked parameters. The
+presets popup sets the amount and can lock or unlock every parameter. Right-click
+a knob or its value to lock or unlock that parameter. Its lock icon appears on hover.
 Five factory settings remain. New plugin instances, Reset to defaults and the
 Initialize factory preset use 0 dB Tanh/Fold Drive; the Off endpoints remain
 available. User files use `.disdorktionpreset`, normally in the per-user

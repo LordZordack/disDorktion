@@ -1,7 +1,7 @@
 ---
 type: Method
 title: "Plugin interface, presets and host state"
-description: "The v009 editor, factory and user preset workflow, and version-5 host state with optional preset identity metadata."
+description: "The v009 editor, factory and user presets, parameter locks and randomization, and version-5 host state."
 timestamp: 2026-11-24T00:00:00Z
 tags: ["audio-plugin", "automation", "state", "presets", "metering", "waveforms"]
 resource: "https://github.com/LordZordack/disDorktion/issues/50"
@@ -76,6 +76,17 @@ to saved values. Saving a factory setting creates a same-name user file without
 changing the factory definition; collisions direct Save preset as. Saving a
 current user preset overwrites its file. Delete is enabled only for a current
 user preset and resets defaults after successful deletion.
+
+A dice button uses the preset popup's 0–100% amount to limit each roll's
+displacement in normalized host parameter space. Discrete controls sample
+only legal host steps in that interval. The popup also offers bulk locking.
+Right-click a knob or readout to change its lock, and hover a locked control
+to see its indicator. Plugin edits, rolls, and preset loads skip locked
+values. Preset comparison keeps the selected preset's canonical values as
+the baseline, so any retained differences mark it modified. Plugin instance
+settings for locks and amount survive editor reopening. Automation and host
+restore still apply saved values, and the preset and host-state formats are
+unchanged.
 
 Files normally live under JUCE's per-user application-data directory in
 `DisDorktion/Presets` and use `.disdorktionpreset`. Save as can choose another

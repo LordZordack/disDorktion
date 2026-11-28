@@ -1,4 +1,5 @@
 #include "PresetManager.h"
+#include <algorithm>
 #include <charconv>
 #include <limits>
 #include <string_view>
@@ -100,12 +101,89 @@ PresetValues PluginProcessor::capturePresetValues() const {
     }
     return values;
 }
-void PluginProcessor::publishPresetValues(const PresetValues& values,bool gestures) {
+void PluginProcessor::publishPresetValues(const PresetValues& values,bool gestures,bool respectLocks) {
     for(std::size_t i=0;i<values.size();++i) {
+        if (respectLocks && parameterLocks[i]) continue;
         auto* parameter=parameters.getParameter(fullChainControls[i].id);
         if(gestures) parameter->beginChangeGesture();
         publishControl(fullChainControls[i].id,values[i]);
         if(gestures) parameter->endChangeGesture();
+    }
+}
+
+namespace
+{
+std::size_t parameterLockIndex(std::string_view id)
+{
+    const auto entry = std::find_if(fullChainControls.begin(), fullChainControls.end(),
+                                    [id](const auto& control) { return id == control.id; });
+    return static_cast<std::size_t>(entry - fullChainControls.begin());
+}
+}
+
+bool PluginProcessor::isParameterLocked(std::string_view id) const
+{
+    const juce::ScopedLock lock(presetIdentityLock);
+    const auto index = parameterLockIndex(id);
+    return index < parameterLocks.size() && parameterLocks[index];
+}
+
+void PluginProcessor::setParameterLocked(std::string_view id, bool locked)
+{
+    const juce::ScopedLock lock(presetIdentityLock);
+    const auto index = parameterLockIndex(id);
+    if (index < parameterLocks.size()) parameterLocks[index] = locked;
+}
+
+void PluginProcessor::setAllParametersLocked(bool locked)
+{
+    const juce::ScopedLock lock(presetIdentityLock);
+    parameterLocks.fill(locked);
+}
+
+float PluginProcessor::getRandomizationAmount() const
+{
+    const juce::ScopedLock lock(presetIdentityLock);
+    return randomizationAmount;
+}
+
+void PluginProcessor::setRandomizationAmount(float amount)
+{
+    if (!std::isfinite(amount)) return;
+    const juce::ScopedLock lock(presetIdentityLock);
+    randomizationAmount = juce::jlimit(0.0f, 1.0f, amount);
+}
+
+void PluginProcessor::randomizePreset(juce::Random& random)
+{
+    const juce::ScopedLock lock(presetIdentityLock);
+    if (randomizationAmount == 0.0f) return;
+    for (std::size_t i = 0; i < fullChainControls.size(); ++i)
+    {
+        if (parameterLocks[i]) continue;
+        auto& parameter = *parameters.getParameter(fullChainControls[i].id);
+        const auto current = parameter.getValue();
+        if (!std::isfinite(current)) continue;
+        const auto low = juce::jmax(0.0f, current - randomizationAmount);
+        const auto high = juce::jmin(1.0f, current + randomizationAmount);
+        float next;
+        if (fullChainControls[i].discrete)
+        {
+            const auto last = parameter.getNumSteps() - 1;
+            const auto currentStep = juce::roundToInt(current * static_cast<float>(last));
+            const auto reach = static_cast<int>(std::floor(randomizationAmount * static_cast<float>(last)));
+            const auto firstStep = juce::jmax(0, currentStep - reach);
+            const auto lastStep = juce::jmin(last, currentStep + reach);
+            next = static_cast<float>(firstStep + random.nextInt(lastStep - firstStep + 1)) / static_cast<float>(last);
+        }
+        else
+        {
+            next = low + (high - low) * random.nextFloat();
+        }
+        if (next == current) continue;
+        parameter.beginChangeGesture();
+        parameter.setValueNotifyingHost(next);
+        parameter.endChangeGesture();
     }
 }
 void PluginProcessor::associatePreset(PresetType type,const juce::String& name,const juce::File& file,int index) {
@@ -167,7 +245,7 @@ juce::Result PluginProcessor::loadUserPreset(const juce::File& file,std::uint64_
     if(!isPresetOperationCurrent(expected)) return juce::Result::fail("Preset operation expired; the current preset changed.");
     PresetValues values;
     if(auto result=PresetManager::readFile(file,values); result.failed()) return result;
-    publishPresetValues(values,true);
+    publishPresetValues(values,true,true);
     associatePreset(PresetType::user,file.getFileNameWithoutExtension(),file,-1);
     // Automation may change an earlier parameter while later ones publish.
     // Retain the file's target, rather than treating that edit as saved.

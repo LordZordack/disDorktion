@@ -123,6 +123,19 @@ retains its prior behavior.
 
 The preset button opens Save preset, Save preset as, Load preset, Delete preset,
 Reset to defaults, and adjacent Factory presets and User presets submenus.
+The same popup has a Randomization amount slider and Lock all parameters and
+Unlock all parameters actions. Dragging the slider changes the amount without
+rolling the dice. The adjacent dice button randomizes unlocked parameters.
+At 0% nothing changes. Higher values allow a greater change across each
+parameter's host range, using valid steps for bit depth and filter response.
+
+Right-click a knob or its numeric value to lock or unlock it. A locked control
+shows a lock icon only while the pointer is over its knob or value. Locks
+protect against editor edits, randomization, and plugin preset loads or resets.
+Host automation and project state restore still apply. Locks and amount belong
+to the current plugin instance and survive editor closure. A new instance
+starts unlocked at 50%. Preset files and host state do not store these settings.
+
 Factory presets are Initialize, Subtle Warmth, Crunch, Folded and Digital
 Destruction; [FactoryPresets.h](../src/plugin/FactoryPresets.h) defines their
 settings. Their names describe intended character; no new listening acceptance
