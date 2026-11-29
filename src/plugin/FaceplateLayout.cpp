@@ -121,7 +121,9 @@ std::optional<FaceplateLayout> FaceplateLayout::parse(const juce::String& json)
         const auto binding = std::find_if(bindings.begin(), bindings.end(),
             [&](const auto& candidate) { return id == candidate.placement; });
         const auto position = coordinates<2>(entry.getProperty("pivot", {}));
-        if (binding == bindings.end() || !position)
+        const auto label = coordinates<4>(entry.getProperty("labelBounds", {}));
+        const auto help = entry.getProperty("help", {});
+        if (binding == bindings.end() || !position || !label || !help.isString())
             return std::nullopt;
 
         auto& control = result.controls[static_cast<std::size_t>(binding - bindings.begin())];
@@ -129,7 +131,10 @@ std::optional<FaceplateLayout> FaceplateLayout::parse(const juce::String& json)
             return std::nullopt;
         control.parameter = binding->parameter;
         control.pivot = {(*position)[0], (*position)[1]};
-        if (!canvas.contains(control.knobBounds())
+        control.labelBounds = {(*label)[0], (*label)[1], (*label)[2], (*label)[3]};
+        control.help = help.toString().trim();
+        if (control.help.isEmpty() || control.labelBounds.isEmpty() || !canvas.contains(control.labelBounds)
+            || !canvas.contains(control.knobBounds())
             || !readWindow(entry.getProperty("valueWindow", {}), control.value))
             return std::nullopt;
     }
@@ -147,6 +152,18 @@ std::optional<FaceplateLayout> FaceplateLayout::parse(const juce::String& json)
         return std::nullopt;
 
     return result;
+}
+
+const juce::String* FaceplateLayout::helpAt(juce::Point<float> point) const
+{
+    static const juce::String presetHelp{"Shows the current preset. Click to open preset and randomization options."};
+    if (preset.bounds.contains(point))
+        return &presetHelp;
+
+    const auto control = std::find_if(controls.begin(), controls.end(), [point](const auto& candidate) {
+        return candidate.labelBounds.contains(point);
+    });
+    return control == controls.end() ? nullptr : &control->help;
 }
 
 const FaceplateAssets& FaceplateAssets::embedded()

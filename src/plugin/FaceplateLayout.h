@@ -27,6 +27,8 @@ struct FaceplateLayout
         const char* parameter = nullptr;
         juce::Point<float> pivot;
         Window value;
+        juce::Rectangle<float> labelBounds;
+        juce::String help;
         juce::Rectangle<float> knobBounds() const;
     };
 
@@ -40,6 +42,7 @@ struct FaceplateLayout
     Meter inputMeter, outputMeter;
 
     static std::optional<FaceplateLayout> parse(const juce::String&);
+    const juce::String* helpAt(juce::Point<float>) const;
 };
 
 struct FaceplateAssets

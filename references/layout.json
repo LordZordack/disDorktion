@@ -28,6 +28,8 @@
     {
       "id": "receiver_r1c1",
       "label": "Capture rate",
+      "labelBounds": [26, 291, 101, 20],
+      "help": "Sets how often the sampler captures a new value. Lower rates hold each sample longer.",
       "pivot": [
         76.96,
         358.176
@@ -47,6 +49,8 @@
     {
       "id": "receiver_r1c2",
       "label": "Crush",
+      "labelBounds": [150, 291, 53, 20],
+      "help": "Coarsens the quantization grid beyond the selected bit depth.",
       "pivot": [
         176.8,
         358.176
@@ -66,6 +70,8 @@
     {
       "id": "receiver_r1c3",
       "label": "Bit depth",
+      "labelBounds": [239, 291, 76, 20],
+      "help": "Chooses the base quantization resolution. Lower bit depths give coarser steps.",
       "pivot": [
         276.64,
         358.176
@@ -85,6 +91,8 @@
     {
       "id": "receiver_r2c1",
       "label": "Shape",
+      "labelBounds": [52, 448, 50, 21],
+      "help": "Changes the shape of the quantization curve across quiet and loud signals.",
       "pivot": [
         76.96,
         516.256
@@ -104,6 +112,8 @@
     {
       "id": "receiver_r2c2",
       "label": "Jitter",
+      "labelBounds": [154, 448, 45, 21],
+      "help": "Adds random variation to the sample capture timing.",
       "pivot": [
         176.8,
         516.256
@@ -123,6 +133,8 @@
     {
       "id": "receiver_r2c3",
       "label": "Mix",
+      "labelBounds": [259, 448, 36, 21],
+      "help": "Blends the receiver's crusher and sampler with its dry input.",
       "pivot": [
         276.64,
         516.256
@@ -142,6 +154,8 @@
     {
       "id": "waveshaper_r1c1",
       "label": "Tanh",
+      "labelBounds": [398, 291, 43, 20],
+      "help": "Drives the tanh saturator harder for more soft clipping. The minimum turns it off.",
       "pivot": [
         420.16,
         358.176
@@ -161,6 +175,8 @@
     {
       "id": "waveshaper_r1c2",
       "label": "Fold",
+      "labelBounds": [500, 291, 40, 20],
+      "help": "Drives the wavefolder harder for more folding. The minimum turns it off.",
       "pivot": [
         520.0,
         358.176
@@ -180,6 +196,8 @@
     {
       "id": "waveshaper_r1c3",
       "label": "Threshold",
+      "labelBounds": [578, 291, 83, 20],
+      "help": "Sets the level where folding begins. Lower values make signals fold sooner.",
       "pivot": [
         619.84,
         358.176
@@ -199,6 +217,8 @@
     {
       "id": "waveshaper_r2c1",
       "label": "Driver",
+      "labelBounds": [391, 448, 59, 21],
+      "help": "Drives both waveshapers with fixed level compensation. Use Trim for further level matching.",
       "pivot": [
         420.16,
         516.256
@@ -218,6 +238,8 @@
     {
       "id": "waveshaper_r2c2",
       "label": "Trim",
+      "labelBounds": [497, 448, 47, 21],
+      "help": "Adjusts the waveshaper output level before blending, including when Tanh and Fold are off.",
       "pivot": [
         520.0,
         516.256
@@ -237,6 +259,8 @@
     {
       "id": "waveshaper_r2c3",
       "label": "Mix",
+      "labelBounds": [602, 448, 36, 21],
+      "help": "Blends the waveshaper output with the section's dry signal.",
       "pivot": [
         619.84,
         516.256
@@ -256,6 +280,8 @@
     {
       "id": "refiner_r1c1",
       "label": "Comb delay",
+      "labelBounds": [715, 291, 97, 20],
+      "help": "Sets the comb delay time, which controls the spacing of its peaks and notches.",
       "pivot": [
         763.36,
         358.176
@@ -275,6 +301,8 @@
     {
       "id": "refiner_r1c2",
       "label": "Dispersion frequency",
+      "labelBounds": [820, 283, 87, 37],
+      "help": "Sets the frequency around which dispersion bends the timing of different frequencies.",
       "pivot": [
         863.2,
         358.176
@@ -294,6 +322,8 @@
     {
       "id": "refiner_r1c3",
       "label": "Comb damp",
+      "labelBounds": [914, 291, 98, 20],
+      "help": "Sets the comb damping cutoff. Lower settings damp more high frequencies.",
       "pivot": [
         963.04,
         358.176
@@ -313,6 +343,8 @@
     {
       "id": "refiner_r2c1",
       "label": "Feedforward",
+      "labelBounds": [714, 448, 99, 21],
+      "help": "Sets the amount and polarity of the delayed signal added directly to the comb output.",
       "pivot": [
         763.36,
         516.256
@@ -332,6 +364,8 @@
     {
       "id": "refiner_r2c2",
       "label": "Dispersion Mix",
+      "labelBounds": [820, 441, 87, 33],
+      "help": "Controls how much dispersion reshapes the timing of the signal.",
       "pivot": [
         863.2,
         516.256
@@ -351,6 +385,8 @@
     {
       "id": "refiner_r2c3",
       "label": "Tone",
+      "labelBounds": [940, 448, 47, 21],
+      "help": "Tilts the tonal balance around 1 kHz. Positive settings brighten it.",
       "pivot": [
         963.04,
         516.256
@@ -370,6 +406,8 @@
     {
       "id": "refiner_r3c1",
       "label": "Feedback",
+      "labelBounds": [725, 607, 76, 20],
+      "help": "Sets the amount and polarity fed back into the comb delay. More feedback increases resonance.",
       "pivot": [
         763.36,
         674.3359
@@ -389,6 +427,8 @@
     {
       "id": "refiner_r3c2",
       "label": "Low pass",
+      "labelBounds": [825, 607, 77, 20],
+      "help": "Sets the low-pass cutoff to reduce high frequencies. The maximum turns it off.",
       "pivot": [
         863.2,
         674.3359
@@ -408,6 +448,8 @@
     {
       "id": "refiner_r3c3",
       "label": "Filter type",
+      "labelBounds": [922, 607, 84, 20],
+      "help": "Chooses the low-pass response: Butterworth, Chebyshev I or Chebyshev II.",
       "pivot": [
         963.04,
         674.3359
@@ -427,6 +469,8 @@
     {
       "id": "refiner_r4c1",
       "label": "Comb Mix",
+      "labelBounds": [720, 765, 86, 20],
+      "help": "Blends the comb effect with the signal entering the comb.",
       "pivot": [
         763.36,
         832.416
@@ -446,6 +490,8 @@
     {
       "id": "refiner_r4c2",
       "label": "High pass",
+      "labelBounds": [824, 765, 79, 20],
+      "help": "Sets the high-pass cutoff to reduce low frequencies. The minimum turns it off.",
       "pivot": [
         863.2,
         832.416
@@ -465,6 +511,8 @@
     {
       "id": "refiner_r4c3",
       "label": "Filter type",
+      "labelBounds": [922, 765, 84, 20],
+      "help": "Chooses the high-pass response: Butterworth, Chebyshev I or Chebyshev II.",
       "pivot": [
         963.04,
         832.416
@@ -484,6 +532,8 @@
     {
       "id": "global_r1c1",
       "label": "In",
+      "labelBounds": [405, 767, 23, 20],
+      "help": "Adjusts the input level before the dry and processed signals split.",
       "pivot": [
         416.416,
         831.584
@@ -503,6 +553,8 @@
     {
       "id": "global_r1c2",
       "label": "Dry/wet",
+      "labelBounds": [481, 767, 70, 20],
+      "help": "Blends the complete processed signal with the delayed dry input.",
       "pivot": [
         516.256,
         831.584
@@ -522,6 +574,8 @@
     {
       "id": "global_r1c3",
       "label": "Out",
+      "labelBounds": [597, 767, 39, 20],
+      "help": "Adjusts the final output level after the global dry/wet blend.",
       "pivot": [
         616.096,
         831.584

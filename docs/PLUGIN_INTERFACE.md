@@ -89,6 +89,9 @@ Each panel uses three control columns, with these row-major positions:
 The bottom panel contains Input gain, Global dry/wet, and Final gain. Knob
 sprites follow the slider travel, including logarithmic frequency movement
 and stepped bit depth and filter choices. Click a value window to edit it.
+Hover over a printed control name for about 1.5 seconds to show a short
+description, including for stepped choices and locked controls. Move away to
+dismiss it. The preset display and Randomization amount label also have help.
 
 Input and output waveform envelopes appear above Receiver and Refiner. Each
 trace retains signed min/max values across channels, so opposite-polarity
