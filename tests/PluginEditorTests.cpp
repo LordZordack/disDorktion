@@ -356,7 +356,7 @@ TEST_CASE("Preset dialogs cancel stale operations and retain user identity acros
         juce::StringArray labels;
         for (juce::PopupMenu::MenuItemIterator it(dialogs->menu); it.next();)
             if (!it.getItem().isSeparator) labels.add(it.getItem().text);
-        REQUIRE(labels.joinIntoString("|") == "Save preset|Save preset as|Load preset|Delete preset|Reset to defaults|Factory presets|User presets");
+        REQUIRE(labels.joinIntoString("|").startsWith("Save preset|Save preset as|Load preset|Delete preset|Reset to defaults|Factory presets|User presets"));
         dialogs->select("Save preset as");
         REQUIRE(dialogs->saving);
         REQUIRE(dialogs->suggested.getParentDirectory() == processor.defaultUserPresetDirectory());
@@ -651,6 +651,64 @@ TEST_CASE("Editor uniformly scales every content descendant and preserves intera
     REQUIRE((hit == gain || gain->isParentOf(hit)));
     gain->setValue(9.0,juce::sendNotificationSync);
     REQUIRE(processor.parameterState().getRawParameterValue("inputGainDb")->load() == Catch::Approx(9.0));
+}
+
+TEST_CASE("The presets popup changes randomization strength and locks without changing the sound", "[adapter][editor][issue44]")
+{
+    juce::ScopedJuceInitialiser_GUI library;
+    disdorktion::PluginProcessor processor;
+    auto dialogs = std::make_shared<ControlledPresetDialogs>();
+    juce::PopupMenu retainedMenu;
+    juce::Slider* retainedAmount = nullptr;
+    {
+        disdorktion::PluginEditor editor(processor, dialogs);
+        auto* presets = dynamic_cast<juce::TextButton*>(findControl(editor, "presetMenu"));
+        auto* dice = dynamic_cast<juce::Button*>(findControl(editor, "randomizePreset"));
+        auto* gain = dynamic_cast<disdorktion::faceplate::RotarySlider*>(findControl(editor, "inputGainDb"));
+        REQUIRE(presets);
+        REQUIRE(dice);
+        REQUIRE(gain);
+        presets->onClick();
+        juce::Slider* amount = nullptr;
+        for (juce::PopupMenu::MenuItemIterator it(dialogs->menu); it.next();)
+            if (auto* row = it.getItem().customComponent.get())
+                amount = dynamic_cast<juce::Slider*>(findControl(*row, "randomizationAmount"));
+        REQUIRE(amount);
+        retainedMenu = dialogs->menu;
+        retainedAmount = amount;
+        auto& value = *processor.parameterState().getParameter("inputGainDb");
+        const auto before = value.getValue();
+        amount->setValue(100, juce::sendNotificationSync);
+        REQUIRE(value.getValue() == before);
+        dialogs->select("Lock all parameters");
+        REQUIRE_FALSE(gain->isEnabled());
+        dice->onClick();
+        REQUIRE(value.getValue() == before);
+        auto* row = gain->getParentComponent();
+        const auto readout = gain->valueBounds().getCentre();
+        REQUIRE(row->getComponentAt(readout) == row);
+        auto source = juce::Desktop::getInstance().getMainMouseSource();
+        const auto now = juce::Time::getCurrentTime();
+        row->mouseDown(juce::MouseEvent(source, readout, juce::ModifierKeys::rightButtonModifier,
+                                       0, 0, 0, 0, 0, row, row, now, readout, now, 1, false));
+        dialogs->select("Unlock parameter");
+        REQUIRE(gain->isEnabled());
+        REQUIRE_FALSE(processor.isParameterLocked("inputGainDb"));
+        REQUIRE(processor.isParameterLocked("outputGainDb"));
+        presets->onClick();
+        dialogs->select("Lock all parameters");
+    }
+    retainedAmount->setValue(25, juce::sendNotificationSync);
+    disdorktion::PluginEditor reopened(processor, dialogs);
+    auto* presets = dynamic_cast<juce::TextButton*>(findControl(reopened, "presetMenu"));
+    auto* gain = findControl(reopened, "inputGainDb");
+    REQUIRE(presets);
+    REQUIRE(gain);
+    REQUIRE_FALSE(gain->isEnabled());
+    REQUIRE(processor.getRandomizationAmount() == 1.0f);
+    presets->onClick();
+    dialogs->select("Unlock all parameters");
+    REQUIRE(gain->isEnabled());
 }
 
 TEST_CASE("v009 preset window exposes the full name and an accessible menu action", "[adapter][editor][v009]")

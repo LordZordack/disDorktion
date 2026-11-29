@@ -50,6 +50,12 @@ public:
     juce::Result loadUserPreset(const juce::File&, std::uint64_t expectedGeneration = 0);
     juce::Result deleteUserPreset(std::uint64_t expectedGeneration = 0);
     juce::Result resetToDefaults(std::uint64_t expectedGeneration = 0);
+    bool isParameterLocked(std::string_view id) const;
+    void setParameterLocked(std::string_view id, bool locked);
+    void setAllParametersLocked(bool locked);
+    float getRandomizationAmount() const;
+    void setRandomizationAmount(float amount);
+    void randomizePreset(juce::Random&);
     PluginMeters readMeters() noexcept;
     WaveformHistory& getInputWaveformHistory() noexcept { return inputWaveform; }
     WaveformHistory& getOutputWaveformHistory() noexcept { return outputWaveform; }
@@ -60,7 +66,7 @@ public:
     }
 private:
     PresetValues capturePresetValues() const;
-    void publishPresetValues(const PresetValues&, bool gestures);
+    void publishPresetValues(const PresetValues&, bool gestures, bool respectLocks = false);
     void associatePreset(PresetType, const juce::String&, const juce::File&, int factoryIndex);
     bool isPresetOperationCurrent(std::uint64_t) const;
     void writePresetIdentity(juce::XmlElement&) const;
@@ -70,6 +76,8 @@ private:
     mutable juce::CriticalSection presetIdentityLock;
     PresetInfo presetIdentity;
     PresetValues presetBaseline {};
+    std::array<bool, fullChainControls.size()> parameterLocks {};
+    float randomizationAmount = 0.5f;
     std::uint64_t presetGeneration = 1;
     static juce::AudioProcessorValueTreeState::ParameterLayout makeParameters();
     bool applyControls() noexcept;

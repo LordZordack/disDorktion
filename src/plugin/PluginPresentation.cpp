@@ -23,22 +23,14 @@ bool PluginProcessor::loadFactoryPreset(int index, std::uint64_t expectedGenerat
     if (index < 0 || index >= static_cast<int>(factoryPresets.size())) return false;
     const auto& preset = factoryPresets[static_cast<std::size_t>(index)];
     if (!isValidFullChainSettings(preset.settings)) return false;
-    const auto gesture = [this](const char* id, float value)
-    {
-        auto* parameter = parameters.getParameter(id);
-        parameter->beginChangeGesture();
-        publishControl(id, value);
-        parameter->endChangeGesture();
-    };
-    for (const auto& control : fullChainControls)
-    {
-        gesture(control.id, getFullChainControl(preset.settings, control.id));
-    }
+    PresetValues values;
+    for (std::size_t i = 0; i < values.size(); ++i)
+        values[i] = getFullChainControl(preset.settings, fullChainControls[i].id);
+    publishPresetValues(values, true, true);
     associatePreset(PresetType::factory, preset.name, {}, index);
     // Keep the canonical target as baseline even if host automation interleaves
     // with the parameter notifications above.
-    for (std::size_t i = 0; i < fullChainControls.size(); ++i)
-        presetBaseline[i] = getFullChainControl(preset.settings, fullChainControls[i].id);
+    presetBaseline = values;
     if (index == 0) { readMeters(); clearMeterOverloads(); }
     return true;
 }

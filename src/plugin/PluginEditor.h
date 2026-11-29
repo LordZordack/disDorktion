@@ -35,6 +35,7 @@ private:
     // Keep the logical canvas alive until all its child controls are destroyed.
     juce::Component content;
     faceplate::PresetButton presets;
+    std::unique_ptr<juce::Button> dice;
     std::shared_ptr<PresetDialogs> presetDialogs;
     bool presetDialogPending = false;
     std::vector<std::unique_ptr<ControlRow>> controls;
