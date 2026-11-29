@@ -1,0 +1,75 @@
+name: Package Windows VST3 installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check tag and provision pinned CMake
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -ne 'tag') { throw 'Run this workflow from a release tag.' }
+          $cmake = Get-Content CMakeLists.txt -Raw
+          if ($cmake -notmatch '(?m)^project\(DisDorktion VERSION (\d+\.\d+\.\d+)\b') { throw 'Missing project version.' }
+          if ($env:GITHUB_REF_NAME -cne "v$($Matches[1])") { throw 'The release tag must match the project version.' }
+          $lock = Get-Content cmake/tools-lock.json | ConvertFrom-Json
+          $archive = Join-Path $env:RUNNER_TEMP 'cmake.zip'
+          $extract = Join-Path $env:RUNNER_TEMP 'cmake'
+          Invoke-WebRequest -Uri $lock.cmake.url -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne $lock.cmake.sha256) { throw 'CMake checksum mismatch.' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract
+          Join-Path $extract "cmake-$($lock.cmake.version)-windows-x86_64/bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Build Release VST3
+        shell: pwsh
+        run: |
+          cmake --preset windows-vs2022-installer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build --preset windows-vs2022-installer-release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Compile and test the installer
+        shell: pwsh
+        run: |
+          $bundle = 'build/windows-vs2022-installer/DisDorktion_artefacts/Release/VST3/DisDorktion.vst3'
+          $juce = 'build/windows-vs2022-installer/_deps/juce-src'
+          ./packaging/windows/Build-Installer.ps1 -Bundle $bundle -JuceSource $juce -OutputDirectory build/release -ReleaseTag $env:GITHUB_REF_NAME
+          ./packaging/windows/Test-Installer.ps1 -Installer build/release/DisDorktion-Windows-x64-Setup.exe -Bundle $bundle
+      - name: Archive corresponding source
+        shell: pwsh
+        run: |
+          $juce = 'build/windows-vs2022-installer/_deps/juce-src'
+          $dependencies = Get-Content cmake/Dependencies.cmake -Raw
+          if ($dependencies -notmatch 'DISDORKTION_JUCE_REVISION "([a-f0-9]{40})"') { throw 'Missing JUCE revision.' }
+          $revision = git -C $juce rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -cne $Matches[1]) { throw 'Unexpected JUCE revision.' }
+          $releasePath = (Resolve-Path build/release).Path
+          $projectZip = Join-Path $env:RUNNER_TEMP 'disdorktion-source.zip'
+          $juceZip = Join-Path $env:RUNNER_TEMP 'disdorktion-juce-source.zip'
+          $sources = Join-Path $env:RUNNER_TEMP 'disdorktion-source'
+          git archive --format=zip --output=$projectZip HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C $juce archive --format=zip --prefix=JUCE/ --output=$juceZip HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Expand-Archive -LiteralPath $projectZip -DestinationPath $sources
+          Expand-Archive -LiteralPath $juceZip -DestinationPath $sources
+          $sourceZip = Join-Path $releasePath "DisDorktion-$env:GITHUB_REF_NAME-Source.zip"
+          Push-Location $sources
+          try {
+            cmake -E tar cf $sourceZip --format=zip .
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location
+          }
+      - name: Upload release files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: disdorktion-${{ github.ref_name }}-windows-x64
+          path: build/release/*
+          if-no-files-found: error

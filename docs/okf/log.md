@@ -196,3 +196,5 @@ timestamp: "2026-10-03T00:00:00Z"
 - 2026-11-28T22:44:50Z: Document issue 44 preset randomization and parameter locks
 
 - 2026-11-29T18:01:31Z: Document delayed control-name help in the plugin interface (#39)
+
+- 2026-11-29T19:39:36Z: Document Windows VST3 installer and public release process (#54)
