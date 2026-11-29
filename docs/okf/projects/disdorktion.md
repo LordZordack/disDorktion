@@ -2,14 +2,15 @@
 type: Project
 title: "DisDorktion audio distortion plugin"
 description: "Project record for the modular Windows VST3 distortion plugin and its standalone audition application."
-timestamp: 2026-11-14T00:00:00Z
+timestamp: 2026-11-29T19:39:36Z
 tags: ["audio", "distortion", "JUCE", "project"]
 ---
 
 # DisDorktion audio distortion plugin
 
-The intended first release is a mono/stereo Windows VST3 with a standalone
-audition application. Carrier modulation/demodulation was discarded on
+The first public release target is the mono/stereo Windows x64 VST3.
+The standalone audition application supports development and listening tests.
+Carrier modulation/demodulation was discarded on
 2026-11-07. The current prototype's production path is Input Gain ->
 global dry/wet split -> crusher/sampler -> Waveshaper -> comb -> dispersion ->
 tone -> HP -> LP -> global mixing ->
@@ -38,6 +39,21 @@ compatibility with 27 controls and version-5-only saves.
 The Driver adjustment keeps those parameter IDs and persistence schemas;
 existing saved sounds above Driver 1x intentionally change, while defaults at
 1x retain their prior behavior.
+
+## Windows distribution
+
+The [installer build](https://github.com/LordZordack/disDorktion/blob/main/docs/BUILDING.md#windows-vst3-installer) packages the
+VST3 with a static MSVC runtime. The installer uses the system VST3 directory
+and registers an uninstaller in Windows Settings. Upgrades and removal preserve
+user presets. A running host that has the VST3 loaded blocks replacement or
+removal until the host releases it.
+
+The [release workflow](https://github.com/LordZordack/disDorktion/blob/main/.github/workflows/windows-installer.yml) builds
+from a matching version tag and produces an installer, checksum, and source
+archive. The [project license](https://github.com/LordZordack/disDorktion/blob/main/LICENSE) and
+[third-party notices](https://github.com/LordZordack/disDorktion/blob/main/THIRD_PARTY_NOTICES.md) describe distribution
+terms. Clean-machine host testing and public download verification are release
+checks.
 
 ## Research and evidence
 

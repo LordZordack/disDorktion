@@ -55,6 +55,25 @@
         "DISDORKTION_BUILD_AUDITION_APP": "OFF",
         "BUILD_TESTING": "ON"
       }
+    },
+    {
+      "name": "windows-installer-options",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>",
+        "DISDORKTION_BUILD_AUDITION_APP": "OFF",
+        "BUILD_TESTING": "OFF"
+      }
+    },
+    {
+      "name": "windows-vs2022-installer",
+      "displayName": "Windows x64 installer - Visual Studio 2022",
+      "inherits": ["windows-installer-options", "windows-vs2022"]
+    },
+    {
+      "name": "windows-vs2026-installer",
+      "displayName": "Windows x64 installer - Visual Studio 2026",
+      "inherits": ["windows-installer-options", "windows-vs2026"]
     }
   ],
   "buildPresets": [
@@ -63,7 +82,9 @@
     { "name": "windows-vs2026-dsp-only-release", "configurePreset": "windows-vs2026-dsp-only", "configuration": "Release" },
     { "name": "windows-vs2022-debug", "configurePreset": "windows-vs2022", "configuration": "Debug" },
     { "name": "windows-vs2022-release", "configurePreset": "windows-vs2022", "configuration": "Release" },
-    { "name": "windows-vs2022-dsp-only-release", "configurePreset": "windows-vs2022-dsp-only", "configuration": "Release" }
+    { "name": "windows-vs2022-dsp-only-release", "configurePreset": "windows-vs2022-dsp-only", "configuration": "Release" },
+    { "name": "windows-vs2022-installer-release", "configurePreset": "windows-vs2022-installer", "configuration": "Release", "targets": ["DisDorktion_VST3"] },
+    { "name": "windows-vs2026-installer-release", "configurePreset": "windows-vs2026-installer", "configuration": "Release", "targets": ["DisDorktion_VST3"] }
   ],
   "testPresets": [
     { "name": "windows-vs2026-debug", "configurePreset": "windows-vs2026", "configuration": "Debug", "output": { "outputOnFailure": true } },

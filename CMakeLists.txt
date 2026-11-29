@@ -134,7 +134,7 @@ endif()
 
 if(DISDORKTION_BUILD_PLUGIN)
     juce_add_plugin(DisDorktion
-        VERSION 0.1.0
+        VERSION ${PROJECT_VERSION}
         COMPANY_NAME DisDorktion
         PLUGIN_MANUFACTURER_CODE Dsdk
         PLUGIN_CODE Dsdk

@@ -1,5 +1,17 @@
 # DisDorktion
 
+## Install DisDorktion
+
+The Windows x64 VST3 installer is distributed through [GitHub Releases](https://github.com/LordZordack/disDorktion/releases). Once the first release is published, use [Download the Windows installer](https://github.com/LordZordack/disDorktion/releases/latest/download/DisDorktion-Windows-x64-Setup.exe).
+
+1. On Windows 11 x64 with a 64-bit VST3 host, close the DAW and run the downloaded setup. Approve the Windows administrator prompt to install DisDorktion in the system VST3 folder.
+2. Open the DAW, rescan VST3 plugins if needed, and add **DisDorktion** as an audio effect.
+3. To update, close the DAW and run the new installer. To remove the plugin, uninstall **DisDorktion (VST3)** in **Settings → Apps → Installed apps**. Both operations preserve user presets.
+
+The unsigned installer comes with a SHA-256 checksum and matching source archive on the release page.
+
+See the [build guide](docs/BUILDING.md) to build from source and the [contribution guide](CONTRIBUTING.md) to submit changes. The original code and documentation are licensed under [AGPL-3.0-only](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for dependencies and artwork terms.
+
 [Overarching project plan](docs/PROJECT_PLAN.md) · [Published GitHub tickets](docs/TICKET_DRAFTS.md)
 
 ## Build and DSP references

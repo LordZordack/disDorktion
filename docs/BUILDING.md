@@ -1,5 +1,38 @@
 # Building
 
+## Windows VST3 installer
+
+Configure and build the Release VST3 with the VS2026 installer presets.
+Installer builds link the MSVC runtime statically.
+Then package the bundle from a PowerShell session that permits local scripts.
+Pass the JUCE source directory used for the build, which is normally
+`build/windows-vs2026-installer/_deps/juce-src` unless you configured
+`DISDORKTION_JUCE_SOURCE_DIR`.
+
+```powershell
+cmake --preset windows-vs2026-installer
+cmake --build --preset windows-vs2026-installer-release
+./packaging/windows/Build-Installer.ps1 -Bundle build/windows-vs2026-installer/DisDorktion_artefacts/Release/VST3/DisDorktion.vst3 -JuceSource build/windows-vs2026-installer/_deps/juce-src -OutputDirectory build/release
+```
+
+The packaging script downloads the pinned NSIS compiler and checks its SHA-256
+before use. The bundle manifest and installer use the CMake project version.
+The setup file keeps a stable name for the latest-release URL.
+
+For a public release, tag the verified `main` commit with
+`v<project version>`. Dispatch **Package Windows VST3 installer** from that
+tag. The workflow builds the tagged source, checks install, upgrade, and
+uninstall on a fresh runner, and uploads the setup executable, SHA-256 file,
+and source archive. The source archive includes the exact JUCE revision in
+`JUCE/`. To build from that archive, configure with
+`-DDISDORKTION_JUCE_SOURCE_DIR="$PWD/JUCE"`.
+
+Attach the three artifacts to a GitHub Release draft for the same tag.
+Validate installation and discovery in a VST3 host on a clean Windows x64
+machine and record the Windows and host versions in the release notes.
+Check the upgrade and uninstall paths with a user preset present. After
+publication, verify the download and checksum from a signed-out session.
+
 Catch discovers tests at test time for the selected configuration. This keeps
 VS multi-configuration builds from reusing a Debug test list for the Release
 preset, or vice versa. Build the selected configuration before running its
