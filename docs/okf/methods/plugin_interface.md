@@ -50,6 +50,10 @@ with low-pass above high-pass. The bottom panel groups global gain and mix
 with preset access. Bit depth and filter response use stepped rotary travel.
 The exact control tables are in `docs/PLUGIN_INTERFACE.md`.
 
+Hover regions follow the printed captions in logical faceplate coordinates.
+Each caption starts a fresh 1.5-second delay. Help uses the editor's message
+thread and leaves knob, value-window and parameter interactions available.
+
 Signed waveform envelopes above Receiver and Refiner show raw input and final
 output, including host-bypass replacement. Min/max aggregation across stereo
 channels avoids cancellation in the display. Fixed-capacity transport separates

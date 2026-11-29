@@ -8,6 +8,7 @@
 
 namespace disdorktion
 {
+class ControlHelp;
 class PluginProcessor;
 
 class PluginEditor final : public juce::AudioProcessorEditor, private juce::Timer
@@ -41,6 +42,7 @@ private:
     std::vector<std::unique_ptr<ControlRow>> controls;
     std::unique_ptr<PeakMeter> inputMeter, outputMeter;
     std::unique_ptr<WaveformDisplay> inputWaveform, outputWaveform;
+    std::unique_ptr<ControlHelp> controlHelp;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(PluginEditor)
 };
 }

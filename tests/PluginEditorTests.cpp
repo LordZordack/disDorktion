@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include "DisDorktionFaceplateData.h"
+#include "plugin/ControlHelpState.h"
 #include "plugin/FaceplateDrawing.h"
 #include "plugin/PluginEditor.h"
 #include "plugin/PluginProcessor.h"
@@ -154,6 +155,83 @@ TEST_CASE("v009 embedded assets reject malformed placement data", "[adapter][edi
     REQUIRE(disdorktion::faceplate::presetMask('7') == 0x07);
     REQUIRE(disdorktion::faceplate::presetMask(' ') == 0);
     REQUIRE(disdorktion::faceplate::presetMask(0x2605) == 0x40);
+}
+
+TEST_CASE("Faceplate layout rejects missing control-name hover geometry", "[adapter][editor][help]")
+{
+    using namespace DisDorktionFaceplateData;
+    const auto json = juce::String::fromUTF8(layout_json, layout_jsonSize);
+    REQUIRE(disdorktion::FaceplateLayout::parse(json));
+    REQUIRE_FALSE(disdorktion::FaceplateLayout::parse(json.replace("\"labelBounds\"", "\"missingLabelBounds\"")));
+}
+
+TEST_CASE("Control help requires a fresh delay after leaving or changing names", "[adapter][editor][help]")
+{
+    const juce::String capture{"Capture rate"}, bitDepth{"Bit depth"};
+    disdorktion::ControlHelpState hover;
+
+    CHECK(hover.update(&capture, 0.0) == nullptr);
+    CHECK(hover.update(&capture, 1499.0) == nullptr);
+    CHECK(hover.update(nullptr, 1499.0) == nullptr);
+    CHECK(hover.update(&capture, 1500.0) == nullptr);
+    CHECK(hover.update(&capture, 3000.0) == &capture);
+    CHECK(hover.update(&bitDepth, 3001.0) == nullptr);
+    CHECK(hover.update(&bitDepth, 4500.0) == nullptr);
+    CHECK(hover.update(&bitDepth, 4501.0) == &bitDepth);
+    hover.reset();
+    CHECK(hover.update(&bitDepth, 4502.0) == nullptr);
+    CHECK(hover.update(nullptr, 7000.0) == nullptr);
+}
+
+TEST_CASE("Control help follows the printed names through faceplate scaling", "[adapter][editor][help]")
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    disdorktion::PluginProcessor processor;
+    disdorktion::PluginEditor editor(processor);
+    const auto& layout = disdorktion::FaceplateAssets::embedded().layout;
+    REQUIRE(layout);
+    auto* canvas = findControl(editor, "faceplate");
+    REQUIRE(canvas);
+
+    for (const auto size : {juce::Point<int>{624, 569}, {1300, 1185}, {1200, 948}})
+    {
+        editor.setSize(size.x, size.y);
+        const auto helpAt = [&](juce::Point<float> point)
+        {
+            return layout->helpAt(canvas->getLocalPoint(&editor, editor.getLocalPoint(canvas, point)));
+        };
+
+        disdorktion::ControlHelpState hover;
+        for (const auto& control : layout->controls)
+        {
+            CAPTURE(control.parameter, size.x, size.y);
+            const auto* parameter = processor.parameterState().getParameter(control.parameter);
+            REQUIRE(parameter);
+            const auto value = parameter->getValue();
+            const auto* help = helpAt(control.labelBounds.getCentre());
+            REQUIRE(help == &control.help);
+            CHECK(help->isNotEmpty());
+            CHECK(hover.update(help, 0.0) == nullptr);
+            CHECK(hover.update(help, 1500.0) == help);
+            CHECK(helpAt(control.pivot) == nullptr);
+            CHECK(helpAt(control.value.bounds.getCentre()) == nullptr);
+            CHECK(hover.update(helpAt(control.value.bounds.getCentre()), 1501.0) == nullptr);
+            CHECK(parameter->getValue() == value);
+        }
+        CHECK(helpAt({350.0f, 450.0f}) == nullptr);
+        CHECK(helpAt(layout->preset.bounds.getCentre()) != nullptr);
+    }
+
+    const auto checkCaption = [&](juce::Point<float> point, const char* expected)
+    {
+        const auto* help = layout->helpAt(point);
+        REQUIRE(help);
+        CHECK(help->containsIgnoreCase(expected));
+    };
+    checkCaption({893.0f, 318.0f}, "frequency");
+    checkCaption({863.0f, 468.0f}, "dispersion");
+    checkCaption({962.0f, 616.0f}, "low-pass");
+    checkCaption({962.0f, 775.0f}, "high-pass");
 }
 
 TEST_CASE("v009 cutoff readout hit opens the attached slider value editor", "[adapter][editor][v009]")

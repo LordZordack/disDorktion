@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "ControlHelp.h"
 #include "PluginProcessor.h"
 #include "FactoryPresets.h"
 #include <algorithm>
@@ -109,8 +110,6 @@ public:
                 return value.getDoubleValue();
             };
         }
-        if (parameterId == "driver")
-            slider.setTooltip("Drive tanh and folding from 1x to 4x, with gentle fixed compensation. Dry and crusher levels stay unchanged; use Waveshaper Trim for manual level matching.");
         slider.updateText();
         setBounds(slider.getBounds());
         slider.addMouseListener(this, true);
@@ -402,6 +401,13 @@ public:
         label.setAccessible(false);
         addAndMakeVisible(label);
         addAndMakeVisible(slider);
+        const auto labelWidth = juce::GlyphArrangement::getStringWidthInt(label.getFont(), label.getText())
+            + label.getBorderSize().getLeftAndRight();
+        help = std::make_unique<ControlHelp>(label, nullptr, [this, labelWidth](juce::Point<float> point)
+        {
+            static const juce::String tip{"Limits how far unlocked parameters can move when you roll the dice."};
+            return label.getLocalBounds().withWidth(labelWidth).toFloat().contains(point) ? &tip : nullptr;
+        });
     }
 
 private:
@@ -415,6 +421,7 @@ private:
 
     juce::Label label;
     juce::Slider slider;
+    std::unique_ptr<ControlHelp> help;
 };
 
 class NativePresetDialogs final : public PresetDialogs
@@ -520,11 +527,15 @@ PluginEditor::PluginEditor(PluginProcessor& owner, std::shared_ptr<PresetDialogs
     content.addAndMakeVisible(*outputMeter);
 
     refreshPresetAndMode();
+    controlHelp = std::make_unique<ControlHelp>(content, this, [&layout](juce::Point<float> point) {
+        return layout.helpAt(point);
+    });
     startTimerHz(30);
 }
 
 PluginEditor::~PluginEditor()
 {
+    controlHelp.reset();
     stopTimer();
     setLookAndFeel(nullptr);
 }

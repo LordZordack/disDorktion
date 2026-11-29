@@ -22,6 +22,9 @@ Waveshaper Trim; trim remains active with both stages Off. Capture rate and
 HP/LP movement are logarithmic. Tanh/Fold minima, HP minimum and LP maximum
 show Off. Comb damping is always active during comb processing.
 
+Hover over a control name for about 1.5 seconds to see what it does.
+Move the pointer away to dismiss the tip.
+
 Drag the editor's corner to scale the faceplate uniformly from 60% to 125%.
 The reference size is 1040 × 948, and the editor opens smaller when the display
 has less room. Click the lower-left preset display for preset actions. The

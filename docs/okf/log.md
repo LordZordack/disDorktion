@@ -194,3 +194,5 @@ timestamp: "2026-10-03T00:00:00Z"
 - 2026-11-24T16:58:56Z: Moved overload reset into each v009 meter readout.
 
 - 2026-11-28T22:44:50Z: Document issue 44 preset randomization and parameter locks
+
+- 2026-11-29T18:01:31Z: Document delayed control-name help in the plugin interface (#39)
