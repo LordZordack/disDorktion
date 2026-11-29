@@ -21,8 +21,8 @@ class PluginEditor::ControlRow final : public juce::Component
 {
 public:
     ControlRow(PluginProcessor& owner, const FaceplateLayout::Control& geometry,
-               const juce::String& caption, PresetDialogs& dialogs)
-        : processor(owner), presetDialogs(dialogs), slider(geometry)
+               const juce::String& caption)
+        : processor(owner), slider(geometry)
     {
         auto& state = owner.parameterState();
         const auto* id = geometry.parameter;
@@ -150,36 +150,31 @@ private:
 
     void mouseEnter(const juce::MouseEvent&) override { repaint(); }
     void mouseExit(const juce::MouseEvent&) override { repaint(); }
+    void mouseMove(const juce::MouseEvent&) override
+    {
+        if (!slider.isEnabled()) repaint();
+    }
 
     void mouseDown(const juce::MouseEvent& event) override
     {
         if (!event.mods.isPopupMenu()) return;
-        slider.hideTextBox(true);
-        juce::PopupMenu menu;
-        menu.addItem(1, slider.isEnabled() ? "Lock parameter" : "Unlock parameter");
-        const juce::Component::SafePointer<ControlRow> safe(this);
-        presetDialogs.showMenu(std::move(menu), *this, [safe](int result)
-        {
-            if (!safe || result != 1) return;
-            safe->processor.setParameterLocked(safe->slider.geometry.parameter, safe->slider.isEnabled());
-            safe->refreshLock();
-        });
+        const auto id = slider.geometry.parameter;
+        processor.setParameterLocked(id, !processor.isParameterLocked(id));
+        refreshLock();
     }
 
     void paintOverChildren(juce::Graphics& g) override
     {
-        const auto pointer = getMouseXYRelative();
-        if (slider.isEnabled() || !isMouseOver(true) || !hitTest(pointer.x, pointer.y)) return;
         const auto knob = slider.knobBounds();
-        const auto x = knob.getRight() - 19.0f;
-        const auto y = knob.getY() + 8.0f;
+        if (slider.isEnabled() || !isMouseOver(true) || !knob.contains(getMouseXYRelative().toFloat())) return;
+        const auto x = knob.getCentreX() - 5.0f;
+        const auto y = knob.getCentreY() - 6.0f;
         g.setColour(faceplate::phosphor);
         g.drawRoundedRectangle(x + 2.0f, y, 6.0f, 8.0f, 3.0f, 1.25f);
         g.fillRoundedRectangle(x, y + 5.0f, 10.0f, 7.0f, 1.5f);
     }
 
     PluginProcessor& processor;
-    PresetDialogs& presetDialogs;
     faceplate::RotarySlider slider;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> sliderAttachment;
 };
@@ -503,7 +498,10 @@ PluginEditor::PluginEditor(PluginProcessor& owner, std::shared_ptr<PresetDialogs
     dice->setBounds(layout.die.bounds.getSmallestIntegerContainer());
     dice->onClick = [this]
     {
-        processor.randomizePreset(juce::Random::getSystemRandom());
+        auto& random = juce::Random::getSystemRandom();
+        processor.randomizePreset(random);
+        dieFace = 1 + (dieFace + random.nextInt(5)) % 6;
+        repaint(getLocalArea(dice.get(), dice->getLocalBounds()));
         refreshPresetAndMode();
     };
     content.addAndMakeVisible(*dice);
@@ -542,7 +540,7 @@ PluginEditor::~PluginEditor()
 
 void PluginEditor::addControl(const FaceplateLayout::Control& geometry, const juce::String& caption)
 {
-    auto row = std::make_unique<ControlRow>(processor, geometry, caption, *presetDialogs);
+    auto row = std::make_unique<ControlRow>(processor, geometry, caption);
     content.addAndMakeVisible(*row);
     row->prepareReadout();
     controls.push_back(std::move(row));
@@ -570,9 +568,17 @@ void PluginEditor::paint(juce::Graphics& g)
     const auto radius = size * 0.063f;
     const auto offset = size * 0.22f;
     const auto center = die.bounds.getCentre();
-    for (const auto point : {juce::Point<float>{-offset, -offset}, {offset, -offset}, {},
-                             {-offset, offset}, {offset, offset}})
-        g.fillEllipse(juce::Rectangle<float>(radius * 2, radius * 2).withCentre(center + point));
+    constexpr std::array<unsigned, 6> faces{
+        0b000'010'000, 0b100'000'001, 0b100'010'001,
+        0b101'000'101, 0b101'010'101, 0b101'101'101
+    };
+    const auto pips = faces[static_cast<std::size_t>(dieFace - 1)];
+    for (int pip = 0; pip < 9; ++pip)
+        if ((pips & (1u << pip)) != 0)
+        {
+            const juce::Point<float> point{(pip % 3 - 1) * offset, (pip / 3 - 1) * offset};
+            g.fillEllipse(juce::Rectangle<float>(radius * 2, radius * 2).withCentre(center + point));
+        }
 }
 
 void PluginEditor::resized()

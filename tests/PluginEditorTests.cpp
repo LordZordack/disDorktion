@@ -767,12 +767,27 @@ TEST_CASE("The presets popup changes randomization strength and locks without ch
         REQUIRE(row->getComponentAt(readout) == row);
         auto source = juce::Desktop::getInstance().getMainMouseSource();
         const auto now = juce::Time::getCurrentTime();
-        row->mouseDown(juce::MouseEvent(source, readout, juce::ModifierKeys::rightButtonModifier,
-                                       0, 0, 0, 0, 0, row, row, now, readout, now, 1, false));
-        dialogs->select("Unlock parameter");
+        const auto rightClick = [&](juce::Point<float> position)
+        {
+            auto* target = row->getComponentAt(position);
+            REQUIRE(target);
+            const auto local = target->getLocalPoint(row, position);
+            row->mouseDown(juce::MouseEvent(source, local, juce::ModifierKeys::rightButtonModifier,
+                                           0, 0, 0, 0, 0, target, target, now, local, now, 1, false));
+            REQUIRE_FALSE(dialogs->menuDone);
+            REQUIRE(value.getValue() == before);
+        };
+        rightClick(readout);
         REQUIRE(gain->isEnabled());
         REQUIRE_FALSE(processor.isParameterLocked("inputGainDb"));
         REQUIRE(processor.isParameterLocked("outputGainDb"));
+        rightClick(gain->knobBounds().getCentre());
+        REQUIRE_FALSE(gain->isEnabled());
+        REQUIRE(processor.isParameterLocked("inputGainDb"));
+        rightClick(gain->knobBounds().getCentre());
+        REQUIRE(gain->isEnabled());
+        rightClick(readout);
+        REQUIRE_FALSE(gain->isEnabled());
         presets->onClick();
         dialogs->select("Lock all parameters");
     }
@@ -787,6 +802,48 @@ TEST_CASE("The presets popup changes randomization strength and locks without ch
     presets->onClick();
     dialogs->select("Unlock all parameters");
     REQUIRE(gain->isEnabled());
+}
+
+TEST_CASE("The die shows a different face on every roll", "[adapter][editor][issue44]")
+{
+    juce::ScopedJuceInitialiser_GUI library;
+    disdorktion::PluginProcessor processor;
+    disdorktion::PluginEditor editor(processor);
+    editor.setSize(disdorktion::FaceplateLayout::width, disdorktion::FaceplateLayout::height);
+    auto* button = dynamic_cast<juce::Button*>(findControl(editor, "randomizePreset"));
+    REQUIRE(button);
+    const auto& die = disdorktion::FaceplateAssets::embedded().layout->die.bounds;
+    const auto offset = 0.22f * juce::jmin(die.getWidth(), die.getHeight());
+    const auto readFace = [&]
+    {
+        const auto image = editor.createComponentSnapshot(die.getSmallestIntegerContainer());
+        const auto centre = die.getCentre() - die.getSmallestIntegerContainer().getPosition().toFloat();
+        unsigned mask = 0;
+        for (int row = -1; row <= 1; ++row)
+            for (int column = -1; column <= 1; ++column)
+            {
+                const auto pip = (centre + juce::Point<float>(column * offset, row * offset)).roundToInt();
+                if (image.getPixelAt(pip.x, pip.y) == disdorktion::faceplate::phosphor)
+                    mask |= 1u << ((row + 1) * 3 + column + 1);
+            }
+        return mask;
+    };
+    constexpr std::array<unsigned, 6> faces{0x010, 0x101, 0x111, 0x145, 0x155, 0x16d};
+    auto previous = readFace();
+    REQUIRE(previous == faces[4]);
+    for (const auto lockAll : {false, true})
+    {
+        processor.setAllParametersLocked(lockAll);
+        processor.setRandomizationAmount(lockAll ? 1.0f : 0.0f);
+        for (int roll = 0; roll < 6; ++roll)
+        {
+            button->onClick();
+            const auto face = readFace();
+            CHECK(std::find(faces.begin(), faces.end(), face) != faces.end());
+            CHECK(face != previous);
+            previous = face;
+        }
+    }
 }
 
 TEST_CASE("v009 preset window exposes the full name and an accessible menu action", "[adapter][editor][v009]")

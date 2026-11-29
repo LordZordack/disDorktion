@@ -37,6 +37,7 @@ private:
     juce::Component content;
     faceplate::PresetButton presets;
     std::unique_ptr<juce::Button> dice;
+    int dieFace = 5;
     std::shared_ptr<PresetDialogs> presetDialogs;
     bool presetDialogPending = false;
     std::vector<std::unique_ptr<ControlRow>> controls;

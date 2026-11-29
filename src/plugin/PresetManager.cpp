@@ -160,14 +160,17 @@ void PluginProcessor::randomizePreset(juce::Random& random)
     if (randomizationAmount == 0.0f) return;
     for (std::size_t i = 0; i < fullChainControls.size(); ++i)
     {
-        if (parameterLocks[i]) continue;
-        auto& parameter = *parameters.getParameter(fullChainControls[i].id);
+        const auto& control = fullChainControls[i];
+        const std::string_view id = control.id;
+        if (parameterLocks[i] || id == "inputGainDb" || id == "globalMix" || id == "outputGainDb")
+            continue;
+        auto& parameter = *parameters.getParameter(control.id);
         const auto current = parameter.getValue();
         if (!std::isfinite(current)) continue;
         const auto low = juce::jmax(0.0f, current - randomizationAmount);
         const auto high = juce::jmin(1.0f, current + randomizationAmount);
         float next;
-        if (fullChainControls[i].discrete)
+        if (control.discrete)
         {
             const auto last = parameter.getNumSteps() - 1;
             const auto currentStep = juce::roundToInt(current * static_cast<float>(last));
