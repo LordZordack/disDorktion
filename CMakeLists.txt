@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 4.2)
 
-project(DisDorktion VERSION 0.1.0 LANGUAGES CXX)
+project(DisDorktion VERSION 0.1.1 LANGUAGES CXX)
 
 include(CTest)
 include(cmake/Dependencies.cmake)
