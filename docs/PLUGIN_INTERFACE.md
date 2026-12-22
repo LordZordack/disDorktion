@@ -70,8 +70,9 @@ rate and HP/LP cutoffs. Host-normalized parameter mapping remains linear.
 Tanh/Fold minima, HP minimum and LP maximum display
 **Off**. Capture requests are retained while effective rate is host-capped;
 active filter cutoffs are capped at 45% of host rate. The v009 canvas measures
-1040 × 948 at 100%. The initial viewport fits the primary display when space
-is limited. Corner dragging scales all artwork and controls together from
+1040 × 948 at 100%. The editor opens at up to 80% (832 × 758) and scales down
+within its resize limits when the primary display has less room. Corner dragging
+scales all artwork and controls together from
 60% (624 × 569) through 125% (1300 × 1185). Host DPI scaling is independent.
 
 ### Editor layout
@@ -126,14 +127,16 @@ retains its prior behavior.
 
 The preset button opens Save preset, Save preset as, Load preset, Delete preset,
 Reset to defaults, and adjacent Factory presets and User presets submenus.
-The same popup has a Randomization amount slider and Lock all parameters and
-Unlock all parameters actions. Dragging the slider changes the amount without
-rolling the dice. The adjacent dice button randomizes unlocked parameters.
+The same popup has a Randomization amount slider and Lock randomizable parameters
+and Unlock randomizable parameters actions. Dragging the slider changes the amount
+without rolling the dice. The adjacent dice button randomizes unlocked parameters.
 At 0% nothing changes. Higher values allow a greater change across each
 parameter's host range, using valid steps for bit depth and filter response.
+GLOBAL Input Gain, dry/wet, and Final Gain are always editable and are excluded
+from both dice rolls and locking.
 
-Right-click a knob or its numeric value to lock or unlock it. A locked control
-shows a lock icon only while the pointer is over its knob or value. Locks
+Right-click a randomizable knob or its numeric value to lock or unlock it.
+Hover over a locked knob to see its lock icon. Locks
 protect against editor edits, randomization, and plugin preset loads or resets.
 Host automation and project state restore still apply. Locks and amount belong
 to the current plugin instance and survive editor closure. A new instance

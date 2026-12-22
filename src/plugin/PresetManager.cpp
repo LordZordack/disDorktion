@@ -132,13 +132,15 @@ void PluginProcessor::setParameterLocked(std::string_view id, bool locked)
 {
     const juce::ScopedLock lock(presetIdentityLock);
     const auto index = parameterLockIndex(id);
-    if (index < parameterLocks.size()) parameterLocks[index] = locked;
+    if (index < parameterLocks.size() && isRandomizablePresetControl(id))
+        parameterLocks[index] = locked;
 }
 
 void PluginProcessor::setAllParametersLocked(bool locked)
 {
     const juce::ScopedLock lock(presetIdentityLock);
-    parameterLocks.fill(locked);
+    for (std::size_t i = 0; i < parameterLocks.size(); ++i)
+        parameterLocks[i] = locked && isRandomizablePresetControl(fullChainControls[i].id);
 }
 
 float PluginProcessor::getRandomizationAmount() const
@@ -161,8 +163,7 @@ void PluginProcessor::randomizePreset(juce::Random& random)
     for (std::size_t i = 0; i < fullChainControls.size(); ++i)
     {
         const auto& control = fullChainControls[i];
-        const std::string_view id = control.id;
-        if (parameterLocks[i] || id == "inputGainDb" || id == "globalMix" || id == "outputGainDb")
+        if (parameterLocks[i] || !isRandomizablePresetControl(control.id))
             continue;
         auto& parameter = *parameters.getParameter(control.id);
         const auto current = parameter.getValue();

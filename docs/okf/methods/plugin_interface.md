@@ -83,9 +83,10 @@ user preset and resets defaults after successful deletion.
 
 A dice button uses the preset popup's 0–100% amount to limit each roll's
 displacement in normalized host parameter space. Discrete controls sample
-only legal host steps in that interval. The popup also offers bulk locking.
-Right-click a knob or readout to change its lock, and hover a locked control
-to see its indicator. Plugin edits, rolls, and preset loads skip locked
+only legal host steps in that interval. GLOBAL Input Gain, global mix, and
+Final Gain are excluded from dice rolls and both individual and bulk locks.
+Right-click an eligible knob or readout to change its lock, and hover a locked
+control to see its indicator. Plugin edits, rolls, and preset loads skip locked
 values. Preset comparison keeps the selected preset's canonical values as
 the baseline, so any retained differences mark it modified. Plugin instance
 settings for locks and amount survive editor reopening. Automation and host
@@ -114,8 +115,9 @@ work is added to the audio callback.
 
 Raw input/final output meters retain peaks and overloads between UI polls.
 Controls publish independent scalar atomics, not a whole-state bank. Serialized
-host lifecycle ownership governs state restore/reset. The initial viewport
-fits the primary display when space is limited. Corner dragging scales the
+host lifecycle ownership governs state restore/reset. The editor opens at up to
+80% scale and shrinks within its resize limits when the primary display has less
+room. Corner dragging scales the
 canvas uniformly from 60% to 125%, independently of host DPI scaling. The
 preset window shows up to 12 uppercase characters, retains its modified marker,
 and exposes the full name through accessibility.

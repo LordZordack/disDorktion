@@ -198,3 +198,5 @@ timestamp: "2026-10-03T00:00:00Z"
 - 2026-11-29T18:01:31Z: Document delayed control-name help in the plugin interface (#39)
 
 - 2026-11-29T19:39:36Z: Document Windows VST3 installer and public release process (#54)
+
+- 2026-12-22T16:27:15Z: Document the smaller initial plugin editor and global control lock exclusions (issue #56).

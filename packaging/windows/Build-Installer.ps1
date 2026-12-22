@@ -32,6 +32,9 @@ $metadata = (Get-Content -LiteralPath (Join-Path $bundlePath $manifest) -Raw) -r
 if ($metadata.Name -cne 'DisDorktion' -or $metadata.Version -cne $version) {
     throw "The supplied VST3 is not DisDorktion version $version."
 }
+if ($metadata.'Factory Info'.Vendor -cne 'LordZordack') {
+    throw 'The supplied DisDorktion VST3 does not report LordZordack as its vendor. Rebuild the Release bundle before packaging.'
+}
 
 $lock = Get-Content -LiteralPath (Join-Path $root 'cmake/tools-lock.json') -Raw | ConvertFrom-Json
 $tools = Join-Path $root 'build/installer-tools'

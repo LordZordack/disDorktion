@@ -91,7 +91,14 @@ TEST_CASE("Preset randomization stays within its strength and preserves locked v
     REQUIRE(driver.getValue() == driverBefore);
     REQUIRE(plugin.getPresetInfo().factoryIndex == 0);
     REQUIRE(plugin.getPresetInfo().modified);
+    for (const auto* id : {"inputGainDb", "globalMix", "outputGainDb"})
+    {
+        plugin.setParameterLocked(id, true);
+        CHECK_FALSE(plugin.isParameterLocked(id));
+    }
     plugin.setAllParametersLocked(true);
+    for (const auto* id : {"inputGainDb", "globalMix", "outputGainDb"})
+        CHECK_FALSE(plugin.isParameterLocked(id));
     const auto lockedState = savedState(plugin);
     plugin.randomizePreset(random);
     REQUIRE(savedState(plugin)->isEquivalentTo(lockedState.get(), false));
@@ -100,10 +107,10 @@ TEST_CASE("Preset randomization stays within its strength and preserves locked v
 TEST_CASE("Plugin preset operations honor locks while a host restore remains authoritative", "[adapter][presets][issue44]")
 {
     PluginProcessor plugin;
-    setControl(plugin, "inputGainDb", 7.0f);
-    auto& input = parameter(plugin, "inputGainDb");
+    setControl(plugin, "tanhDriveDb", 7.0f);
+    auto& input = parameter(plugin, "tanhDriveDb");
     const auto locked = input.getValue();
-    plugin.setParameterLocked("inputGainDb", true);
+    plugin.setParameterLocked("tanhDriveDb", true);
     REQUIRE(plugin.loadFactoryPreset(3));
     REQUIRE(input.getValue() == locked);
     REQUIRE(plugin.getPresetInfo().factoryIndex == 3);
@@ -119,14 +126,14 @@ TEST_CASE("Plugin preset operations honor locks while a host restore remains aut
     REQUIRE(input.getValue() == locked);
     REQUIRE(plugin.getPresetInfo().type == disdorktion::PresetType::user);
     REQUIRE(plugin.getPresetInfo().modified);
-    setControl(plugin, "inputGainDb", 11.0f);
+    setControl(plugin, "tanhDriveDb", 11.0f);
     REQUIRE(input.getValue() != locked);
     PluginProcessor restored;
     restoreState(plugin, *savedState(restored));
-    REQUIRE(input.getValue() == parameter(restored, "inputGainDb").getValue());
-    REQUIRE(plugin.isParameterLocked("inputGainDb"));
+    REQUIRE(input.getValue() == parameter(restored, "tanhDriveDb").getValue());
+    REQUIRE(plugin.isParameterLocked("tanhDriveDb"));
     plugin.setAllParametersLocked(false);
-    REQUIRE_FALSE(plugin.isParameterLocked("inputGainDb"));
+    REQUIRE_FALSE(plugin.isParameterLocked("tanhDriveDb"));
 }
 
 void fillSignal(juce::AudioBuffer<float>& audio, int offset = 0)

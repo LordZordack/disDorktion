@@ -14,6 +14,7 @@ const juce::Colour background{0xff161719};
 constexpr int editorWidth = FaceplateLayout::width, editorHeight = FaceplateLayout::height;
 constexpr int minimumWidth = 624, minimumHeight = 569;
 constexpr int maximumWidth = 1300, maximumHeight = 1185;
+constexpr double defaultEditorScale = 0.8;
 }
 
 // Components precede attachments so listeners are detached before their controls die.
@@ -157,8 +158,8 @@ private:
 
     void mouseDown(const juce::MouseEvent& event) override
     {
-        if (!event.mods.isPopupMenu()) return;
         const auto id = slider.geometry.parameter;
+        if (!event.mods.isPopupMenu() || !isRandomizablePresetControl(id)) return;
         processor.setParameterLocked(id, !processor.isParameterLocked(id));
         refreshLock();
     }
@@ -465,11 +466,11 @@ PluginEditor::PluginEditor(PluginProcessor& owner, std::shared_ptr<PresetDialogs
     setResizeLimits(minimumWidth, minimumHeight, maximumWidth, maximumHeight);
     getConstrainer()->setFixedAspectRatio(static_cast<double>(editorWidth) / editorHeight);
 
-    auto scale = 1.0;
+    auto scale = defaultEditorScale;
     if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
     {
         const auto usable = display->userBounds;
-        scale = juce::jlimit(0.6, 1.0, juce::jmin((usable.getWidth() - 24) / static_cast<double>(editorWidth),
+        scale = juce::jlimit(0.6, defaultEditorScale, juce::jmin((usable.getWidth() - 24) / static_cast<double>(editorWidth),
                                                   (usable.getHeight() - 64) / static_cast<double>(editorHeight)));
     }
     setSize(juce::roundToInt(editorWidth * scale), juce::roundToInt(editorHeight * scale));
@@ -663,8 +664,8 @@ void PluginEditor::showPresetMenu()
         {
             if (safe) safe->processor.setRandomizationAmount(amount);
         }), nullptr, "Randomization amount");
-    menu.addItem(lockAllAction, "Lock all parameters");
-    menu.addItem(unlockAllAction, "Unlock all parameters");
+    menu.addItem(lockAllAction, "Lock randomizable parameters");
+    menu.addItem(unlockAllAction, "Unlock randomizable parameters");
     presetDialogPending = true;
     presetDialogs->showMenu(std::move(menu), presets, [safe, generation, files](int action)
     {

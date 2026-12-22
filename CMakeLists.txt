@@ -135,7 +135,8 @@ endif()
 if(DISDORKTION_BUILD_PLUGIN)
     juce_add_plugin(DisDorktion
         VERSION ${PROJECT_VERSION}
-        COMPANY_NAME DisDorktion
+        COMPANY_NAME LordZordack
+        BUNDLE_ID com.DisDorktion.DisDorktion
         PLUGIN_MANUFACTURER_CODE Dsdk
         PLUGIN_CODE Dsdk
         FORMATS VST3 Standalone

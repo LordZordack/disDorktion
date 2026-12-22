@@ -4,6 +4,12 @@
 
 namespace disdorktion {
 using PresetValues = std::array<float, fullChainControls.size()>;
+
+constexpr bool isRandomizablePresetControl(std::string_view id) noexcept
+{
+    return id != "inputGainDb" && id != "globalMix" && id != "outputGainDb";
+}
+
 enum class PresetType { factory, user, detached };
 struct PresetInfo {
     juce::String name;
