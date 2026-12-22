@@ -742,7 +742,7 @@ TEST_CASE("The presets popup changes randomization strength and locks without ch
         disdorktion::PluginEditor editor(processor, dialogs);
         auto* presets = dynamic_cast<juce::TextButton*>(findControl(editor, "presetMenu"));
         auto* dice = dynamic_cast<juce::Button*>(findControl(editor, "randomizePreset"));
-        auto* gain = dynamic_cast<disdorktion::faceplate::RotarySlider*>(findControl(editor, "inputGainDb"));
+        auto* gain = dynamic_cast<disdorktion::faceplate::RotarySlider*>(findControl(editor, "driver"));
         REQUIRE(presets);
         REQUIRE(dice);
         REQUIRE(gain);
@@ -754,11 +754,11 @@ TEST_CASE("The presets popup changes randomization strength and locks without ch
         REQUIRE(amount);
         retainedMenu = dialogs->menu;
         retainedAmount = amount;
-        auto& value = *processor.parameterState().getParameter("inputGainDb");
+        auto& value = *processor.parameterState().getParameter("driver");
         const auto before = value.getValue();
         amount->setValue(100, juce::sendNotificationSync);
         REQUIRE(value.getValue() == before);
-        dialogs->select("Lock all parameters");
+        dialogs->select("Lock randomizable parameters");
         REQUIRE_FALSE(gain->isEnabled());
         dice->onClick();
         REQUIRE(value.getValue() == before);
@@ -779,29 +779,57 @@ TEST_CASE("The presets popup changes randomization strength and locks without ch
         };
         rightClick(readout);
         REQUIRE(gain->isEnabled());
-        REQUIRE_FALSE(processor.isParameterLocked("inputGainDb"));
-        REQUIRE(processor.isParameterLocked("outputGainDb"));
+        REQUIRE_FALSE(processor.isParameterLocked("driver"));
+        REQUIRE_FALSE(processor.isParameterLocked("outputGainDb"));
         rightClick(gain->knobBounds().getCentre());
         REQUIRE_FALSE(gain->isEnabled());
-        REQUIRE(processor.isParameterLocked("inputGainDb"));
+        REQUIRE(processor.isParameterLocked("driver"));
         rightClick(gain->knobBounds().getCentre());
         REQUIRE(gain->isEnabled());
         rightClick(readout);
         REQUIRE_FALSE(gain->isEnabled());
         presets->onClick();
-        dialogs->select("Lock all parameters");
+        dialogs->select("Lock randomizable parameters");
     }
     retainedAmount->setValue(25, juce::sendNotificationSync);
     disdorktion::PluginEditor reopened(processor, dialogs);
     auto* presets = dynamic_cast<juce::TextButton*>(findControl(reopened, "presetMenu"));
-    auto* gain = findControl(reopened, "inputGainDb");
+    auto* gain = findControl(reopened, "driver");
     REQUIRE(presets);
     REQUIRE(gain);
     REQUIRE_FALSE(gain->isEnabled());
     REQUIRE(processor.getRandomizationAmount() == 1.0f);
     presets->onClick();
-    dialogs->select("Unlock all parameters");
+    dialogs->select("Unlock randomizable parameters");
     REQUIRE(gain->isEnabled());
+}
+
+TEST_CASE("The editor opens compact and global controls stay editable", "[adapter][editor][issue56]")
+{
+    juce::ScopedJuceInitialiser_GUI library;
+    disdorktion::PluginProcessor processor;
+    disdorktion::PluginEditor editor(processor);
+    CHECK(editor.getWidth() <= 832);
+    CHECK(editor.getHeight() <= 758);
+    CHECK(editor.isResizable());
+
+    processor.setAllParametersLocked(true);
+    disdorktion::PluginEditor reopened(processor);
+    for (const auto* id : {"inputGainDb", "globalMix", "outputGainDb"})
+    {
+        CAPTURE(id);
+        auto* slider = dynamic_cast<disdorktion::faceplate::RotarySlider*>(findControl(reopened, id));
+        REQUIRE(slider);
+        CHECK(slider->isEnabled());
+        auto* row = slider->getParentComponent();
+        const auto point = slider->knobBounds().getCentre();
+        const auto now = juce::Time::getCurrentTime();
+        row->mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),
+                                        point, juce::ModifierKeys::rightButtonModifier,
+                                        0, 0, 0, 0, 0, row, row, now, point, now, 1, false));
+        CHECK(slider->isEnabled());
+        CHECK_FALSE(processor.isParameterLocked(id));
+    }
 }
 
 TEST_CASE("The die shows a different face on every roll", "[adapter][editor][issue44]")
